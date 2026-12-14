@@ -13,6 +13,8 @@
   };
   const sides = ['ally', 'enemy'];
   const sideNames = { ally: 'Seu time', enemy: 'Adversário' };
+  // No quadro do jogo, os dois topos ficam no centro e os suportes nas pontas.
+  const pickOrder = { ally: [...lanes].reverse(), enemy: lanes };
   const groupNames = {
     lanes: 'Confrontos de rota',
     cross: 'Counters entre rotas',
@@ -368,7 +370,7 @@
       const other = selected[side === 'ally' ? 'enemy' : 'ally'];
       for (const option of select.options) option.disabled = !!other && option.value === other;
       $('sim-picks-' + side).replaceChildren(
-        ...lanes.map((lane) => slotButton(side, 'pick', lane, players[side][lane])),
+        ...pickOrder[side].map((lane) => slotButton(side, 'pick', lane, players[side][lane])),
       );
       $('sim-bans-' + side).replaceChildren(
         ...state.bans[side].map((_, i) => slotButton(side, 'ban', i)),
