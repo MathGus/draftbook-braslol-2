@@ -68,6 +68,40 @@
   justify-content: flex-start;
   gap: clamp(1rem, 2vw, 2rem);
 }
+.sim-estimate {
+  min-width: 0;
+  width: min(23rem, 34vw);
+}
+.share-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
+  margin: 0.35rem 0 0.2rem;
+}
+#share-ally,
+#share-enemy {
+  color: var(--aqua);
+  font-weight: 700;
+}
+#share-enemy {
+  color: var(--coral);
+}
+.share-track {
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--coral);
+  margin-bottom: 0.5rem;
+}
+#share-bar {
+  height: 100%;
+  background: var(--aqua);
+  border-right: 2px solid var(--surface);
+}
 .sim-score-number {
   min-width: 7.7rem;
   border-right: 1px solid #454d56;
@@ -117,16 +151,21 @@
   text-align: right;
   max-width: 22rem;
 }
-.sim-meta-controls label {
-  display: inline-flex;
+.meta-selector {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.45rem;
   font-weight: 650;
 }
-.sim-meta-controls input {
-  width: 1.05rem;
-  height: 1.05rem;
-  accent-color: var(--aqua);
+#edit-manual {
+  color: var(--aqua);
+  padding: 0.4rem 0.2rem;
+  font-size: 0.87rem;
+}
+#edit-manual:hover {
+  text-decoration: underline;
 }
 .sim-meta-controls p {
   margin-top: 0.2rem;
@@ -152,6 +191,27 @@
 }
 .sim-board-toolbar h2 {
   font-size: 2rem;
+}
+.draft-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+#auto-open:disabled {
+  background: #253332;
+  color: #a3bbb9;
+}
+#auto-dialog .series-format {
+  justify-content: space-between;
+  margin: 1.2rem 0;
+}
+#auto-dialog .series-format select {
+  width: auto;
+  appearance: auto;
+}
+#auto-error {
+  color: var(--coral);
 }
 .swap-hint {
   grid-column: 1/-1;
@@ -248,6 +308,74 @@
 }
 .team-heading {
   margin-bottom: 0.8rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.team-heading select,
+.sim-meta-controls select {
+  appearance: auto;
+  border: 1px solid #424959;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 0.86rem;
+  padding: 0.34rem 0.5rem;
+  background: #131923;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.team-heading select {
+  margin-right: auto;
+  max-width: min(55%, 15rem);
+}
+.team-heading select:focus-visible,
+.sim-meta-controls select:focus-visible {
+  outline: 2px solid var(--aqua);
+}
+.slot-player,
+.slot-mastery,
+.choice-mastery {
+  color: #bfccda;
+  font-size: 0.74rem;
+  line-height: 1.18;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.slot-mastery,
+.choice-mastery {
+  color: var(--team, var(--aqua));
+  font-weight: 650;
+  white-space: normal;
+}
+.choice-mastery {
+  padding: 0 0.32rem 0.4rem;
+  font-size: 0.72rem;
+}
+.choice-tier {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  font-weight: 700;
+  padding: 0.11rem 0.34rem;
+}
+.pool-tier-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.4rem;
+}
+.flex-risk {
+  background: #211f31;
+  border-left: 3px solid var(--purple);
+  border-radius: 5px;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+  color: #d2cced;
+}
+.flex-risk strong {
+  color: #ccbfff;
 }
 .team-heading h3 {
   font-size: 1.75rem;
@@ -521,10 +649,12 @@
 }
 .quick-pick {
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-content: start;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.22rem 0.3rem;
+  gap: 0.25rem 0.4rem;
+  padding: 0.35rem;
   background: #222f2e;
   border: 1px solid #40534e;
   border-radius: 5px;
@@ -551,37 +681,31 @@
   color: var(--coral);
 }
 .quick-ban {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  align-content: start;
-  align-items: center;
-  gap: 0.25rem 0.4rem;
   border-color: #57414b;
   background: #332831;
-  padding: 0.35rem;
 }
 .quick-ban:hover {
   border-color: var(--coral);
 }
 .quick-reason {
   grid-column: 1/-1;
-  color: #cfbec8;
+  color: #c8d1d9;
   font-size: 0.77rem;
   line-height: 1.25;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 @media (max-width: 460px) and (min-height: 540px) {
-  .picker-suggest[data-kind='ban'] #picker-suggest-list {
+  #picker-suggest-list {
     grid-template-columns: 1fr;
   }
-  .quick-ban {
+  .quick-pick {
     grid-template-columns: 1.65rem minmax(4.1rem, 0.65fr) minmax(0, 1.5fr);
     padding: 0.2rem 0.34rem;
   }
-  .quick-ban img {
+  .quick-pick img {
     width: 1.65rem;
     height: 1.65rem;
   }
@@ -668,6 +792,12 @@
   justify-content: flex-end;
 }
 @media (max-width: 870px) {
+  .sim-scoreboard {
+    flex-wrap: wrap;
+  }
+  .sim-meta-controls {
+    margin-left: auto;
+  }
   .sim-board {
     grid-template-columns: 1fr;
   }
@@ -684,6 +814,30 @@
   }
 }
 @media (max-width: 630px) {
+  .sim-picker {
+    padding: 0.85rem;
+    max-height: 93dvh;
+  }
+  .picker-header {
+    gap: 0.4rem;
+    margin-bottom: 0.65rem;
+  }
+  .picker-header h2 {
+    font-size: 1.45rem;
+  }
+  .sim-board-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+  .draft-actions {
+    gap: 0.4rem;
+  }
+  .draft-actions button {
+    flex: 1;
+    justify-content: center;
+    padding: 0.48rem 0.35rem;
+    font-size: 0.82rem;
+  }
   .sim-layout {
     padding: 0.95rem 0.85rem;
   }
@@ -708,6 +862,20 @@
   .sim-score-result {
     justify-content: flex-start;
   }
+  .sim-estimate {
+    width: auto;
+    flex: 1;
+  }
+  .share-labels {
+    flex-wrap: wrap;
+    font-size: 0.73rem;
+  }
+  #share-stage {
+    display: none;
+  }
+  .team-heading select {
+    max-width: min(46%, 12rem);
+  }
   .sim-score-number {
     min-width: 6.3rem;
   }
@@ -726,6 +894,9 @@
   }
   .sim-meta-controls label {
     font-size: 0.93rem;
+  }
+  .meta-selector {
+    justify-content: flex-start;
   }
   .sim-board,
   .sim-analysis {
@@ -761,5 +932,16 @@
   }
   .sim-pool {
     grid-template-columns: repeat(auto-fill, minmax(65px, 1fr));
+  }
+  .choice-mastery {
+    font-size: 0.68rem;
+  }
+}
+@media (max-height: 630px), (max-width: 460px) and (max-height: 755px) {
+  .sim-picker[open] {
+    display: block;
+  }
+  .sim-pool {
+    overflow: visible;
   }
 }

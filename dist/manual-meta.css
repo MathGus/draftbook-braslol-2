@@ -1,0 +1,148 @@
+.manual-meta {
+  width: min(45rem, calc(100% - 1.2rem));
+  max-height: 93dvh;
+  padding: clamp(0.85rem, 3vw, 1.4rem);
+  overscroll-behavior: contain;
+}
+.manual-meta .picker-header {
+  margin-bottom: 0.3rem;
+}
+.manual-meta > p {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.manual-lanes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0.25rem;
+  background: #11151e;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.manual-lanes button {
+  color: var(--muted);
+  padding: 0.5rem 0;
+  font-size: 0.91rem;
+  font-weight: 650;
+  border-radius: 5px;
+}
+.manual-lanes button:hover {
+  color: var(--ink);
+}
+.manual-lanes button[aria-pressed='true'] {
+  background: #263936;
+  color: var(--aqua);
+}
+.manual-lanes span {
+  margin-left: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.manual-tiers {
+  margin: 1.1rem 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.manual-tier {
+  display: grid;
+  grid-template-columns: 2.35rem repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.55rem;
+  --tier: var(--aqua);
+}
+.manual-tier[data-tier='A'] {
+  --tier: var(--purple);
+}
+.manual-tier[data-tier='F'] {
+  --tier: var(--coral);
+}
+.manual-tier b {
+  background: color-mix(in srgb, var(--tier) 12%, var(--raised));
+  color: var(--tier);
+  font: italic 800 1.4rem/1 var(--display);
+  border-radius: 6px;
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+}
+.manual-tier label {
+  position: relative;
+  min-width: 0;
+}
+.manual-tier img {
+  position: absolute;
+  left: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.manual-tier select {
+  appearance: auto;
+  width: 100%;
+  min-height: 2.7rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  background: #11151f;
+  border: 1px solid #424959;
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.manual-tier select:hover {
+  border-color: var(--tier);
+}
+.manual-tier img:not([hidden]) + select {
+  padding-left: 2.55rem;
+  color: var(--ink);
+}
+.manual-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.manual-actions .sim-text {
+  margin-right: auto;
+  min-height: 2.5rem;
+}
+.manual-actions :disabled {
+  opacity: 0.5;
+}
+@media (max-width: 650px) {
+  .manual-lanes span {
+    display: block;
+    margin: 0.05rem 0 0;
+  }
+  .manual-lanes button {
+    padding-block: 0.32rem;
+    font-size: clamp(0.72rem, 3.35vw, 0.92rem);
+  }
+  .manual-tier {
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+    gap: 0.3rem 0.5rem;
+  }
+  .manual-tier b {
+    grid-row: 1 / span 3;
+  }
+  .manual-tier[data-tier='S'] b {
+    grid-row: 1 / span 2;
+  }
+  .manual-tier select {
+    min-height: 2.5rem;
+    font-size: 1rem;
+  }
+  .manual-actions button {
+    font-size: 0.83rem;
+    padding-inline: 0.55rem;
+  }
+  .manual-actions .sim-text {
+    padding-inline: 0;
+  }
+}

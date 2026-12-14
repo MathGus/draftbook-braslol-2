@@ -1,10 +1,8 @@
 (() => {
   'use strict';
 
-  const { champions, lanes } = window.DRAFT_DATA;
-  const byId = new Map(champions.map((champion) => [champion.id, champion]));
-  const collator = new Intl.Collator('pt-BR');
-  const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  const strategy = window.DRAFT_STRATEGY;
+  const { lanes } = window.DRAFT_DATA;
   const laneNames = {
     Top: 'topo',
     Jungle: 'selva',
@@ -12,117 +10,110 @@
     ADC: 'atirador',
     Support: 'suporte',
   };
+  const list = new Intl.ListFormat('pt-BR');
+  const scoreFormat = new Intl.NumberFormat('pt-BR', {
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+  });
 
-  function explain(proposal, pickingSide, banningSide) {
-    const { champion, lane, openLanes, average, result } = proposal;
-    const sign = pickingSide === 'ally' ? 1 : -1;
-    const reasons = [];
-    const duel = result.lanes.find((row) => row.lane === lane);
-    if (duel && duel.points * sign > 0) {
-      const opposing = byId.get(duel[banningSide]);
-      reasons.push(
-        'Evita o confronto favorável de ' + champion.name + ' contra ' + opposing.name + '.',
-      );
+  // A referência para um ban é a melhor formação que já estava disponível.
+  // Mover um flex pode custar o confronto, o bônus de mono e o treino do titular.
+  function openings(setup, side) {
+    const opponent = setup[strategy.other(side)] || {};
+    const options = [];
+    let bestBefore = -Infinity;
+    for (const formation of strategy.formations(setup, side)) {
+      const open = lanes.filter((lane) => !formation.picks[lane]);
+      if (!open.length) continue;
+      const before = strategy.analyze(setup, side, formation.picks, opponent);
+      const value = before.score * strategy.direction(side) + formation.training;
+      bestBefore = Math.max(bestBefore, value);
+      options.push({ ...formation, open });
     }
-    for (const pair of result.synergies) {
-      if (pair.side !== pickingSide || (pair.a !== champion.id && pair.b !== champion.id)) continue;
-      const partner = byId.get(pair.a === champion.id ? pair.b : pair.a);
-      reasons.push('Impede a dupla com ' + partner.name + ' · ' + pair.title + '.');
-    }
-    const tier = result.metaPicks.find(
-      (row) => row.id === champion.id && row.side === pickingSide,
-    )?.tier;
-    if (tier === 'S' || tier === 'A') reasons.push('Tier ' + tier + ' no meta deste draft.');
+    return { options, bestBefore };
+  }
 
-    const crossTotals = new Map();
-    for (const row of result.cross) {
-      if (row[pickingSide] !== champion.id) continue;
-      const id = row[banningSide];
-      crossTotals.set(id, (crossTotals.get(id) || 0) + sign * row.points);
-    }
-    for (const [id, advantage] of crossTotals) {
-      if (advantage > 0) reasons.push('Nega um counter de ' + byId.get(id).name + ' entre rotas.');
-    }
-    if (!reasons.length && result.complete) {
-      const strongest = result.scenarios.reduce(
-        (best, row) => (!best || row.points * sign > best.points * sign ? row : best),
-        null,
-      );
-      if (strongest?.points * sign > 0) {
-        reasons.push(
-          'Com esse pick, a composição teria vantagem em ' +
-            strongest.label.toLocaleLowerCase('pt-BR') +
-            '.',
-        );
+  function opportunities(setup, side, formations, champion) {
+    const opponent = setup[strategy.other(side)] || {};
+    const routes = new Set();
+    let strongest;
+    let highestScore;
+    let weighted = 0;
+    let total = 0;
+    for (const { picks, open, weight, training } of formations.options) {
+      total += weight;
+      let bestInFormation = -Infinity;
+      for (const lane of champion.lanes) {
+        if (!open.includes(lane)) continue;
+        routes.add(lane);
+        const pick = strategy.evaluate(setup, side, picks, opponent, champion, lane);
+        const gain = pick.priority + training - formations.bestBefore;
+        if (!highestScore || pick.score > highestScore.score) {
+          highestScore = { score: pick.score, picks, lane };
+        }
+        if (
+          !strongest ||
+          gain > strongest.gain ||
+          (gain === strongest.gain && weight > strongest.weight)
+        ) {
+          strongest = { ...pick, gain, picks, weight };
+        }
+        bestInFormation = Math.max(bestInFormation, gain);
       }
+      // A mesma escalação não fica mais provável por ter várias rotas abertas.
+      weighted += weight * Math.max(0, bestInFormation);
     }
-    if (openLanes.length > 1) {
-      reasons.push(
-        'Cobre ' +
-          openLanes.length +
-          ' rotas ainda livres (' +
-          openLanes.map((l) => laneNames[l]).join(', ') +
-          ').',
-      );
-    }
-    if (reasons.length < 2) {
-      reasons.push(
-        'A força média no início, meio e fim de jogo é de ' + number.format(average) + '/100.',
-      );
-    }
-    return reasons.slice(0, 3);
+    if (!strongest) return null;
+    const priority = 0.65 * strongest.gain + 0.35 * (weighted / total) + 0.2 * (routes.size - 1);
+    return { ...strongest, priority, openLanes: [...routes], highestScore };
   }
 
   function rank(setup, banningSide) {
     if (!setup || !['ally', 'enemy'].includes(banningSide)) return [];
-    const pickingSide = banningSide === 'ally' ? 'enemy' : 'ally';
-    const picks = setup[pickingSide] || {};
-    const open = lanes.filter((lane) => !picks[lane]);
-    if (!open.length) return [];
-    const unavailable = new Set([
-      ...Object.values(setup.ally || {}),
-      ...Object.values(setup.enemy || {}),
-      ...(setup.bans || []),
-      ...(setup.seriesLocks?.keys() || []),
-    ]);
-    const sign = pickingSide === 'ally' ? 1 : -1;
+    const pickingSide = strategy.other(banningSide);
+    const theirs = openings(setup, pickingSide);
+    if (!theirs.options.length) return [];
+    const ours = openings(setup, banningSide);
     const proposals = [];
-
-    for (const champion of champions) {
-      if (unavailable.has(champion.id)) continue;
-      // The game's preferred lane comes first; on equal scores keep that placement.
-      const openLanes = champion.lanes.filter((lane) => open.includes(lane));
-      let best;
-      for (const lane of openLanes) {
-        const result = window.DRAFT_ANALYZER.analyze({
-          ally: setup.ally,
-          enemy: setup.enemy,
-          [pickingSide]: { ...picks, [lane]: champion.id },
-          meta: setup.meta || null,
-        });
-        const score = sign * result.score || 0;
-        if (!best || score > best.score) best = { lane, score, result };
-      }
-      if (!best) continue;
-      const { early, mid, late } = champion.profile;
-      proposals.push({ ...best, champion, openLanes, average: (early + mid + late) / 3 });
+    for (const champion of strategy.available(setup)) {
+      const threat = opportunities(setup, pickingSide, theirs, champion);
+      if (!threat) continue;
+      const own = opportunities(setup, banningSide, ours, champion);
+      // Um ban também tira o campeão do nosso time. Preserve opções que
+      // resolveriam um confronto, ativariam uma dupla ou aproveitariam treino.
+      const cost = 0.7 * Math.max(0, own?.gain || 0);
+      proposals.push({ ...threat, priority: threat.priority - cost, cost, own });
     }
     return proposals
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          b.openLanes.length - a.openLanes.length ||
-          b.average - a.average ||
-          collator.compare(a.champion.name, b.champion.name),
-      )
+      .sort(strategy.compare)
       .slice(0, 3)
-      .map((proposal) => ({
-        champion: proposal.champion,
-        lane: proposal.lane,
-        score: proposal.score,
-        openLanes: proposal.openLanes,
-        reasons: explain(proposal, pickingSide, banningSide),
-      }));
+      .map((proposal) => {
+        const { highestScore } = proposal;
+        const reasons = strategy.reasonsFor(proposal, pickingSide, true);
+        const moves = strategy.moves(setup[pickingSide], proposal.picks);
+        if (moves) reasons.push('Cenário com ' + moves + '.');
+        if (highestScore.score > proposal.score) {
+          const alternative = { ...highestScore.picks, [highestScore.lane]: proposal.champion.id };
+          const changes = strategy.moves(proposal.proposed, alternative);
+          reasons.push(
+            'Com ' +
+              changes +
+              ', o saldo rival chega a ' +
+              scoreFormat.format(highestScore.score) +
+              '.',
+          );
+        } else if (proposal.openLanes.length > 1) {
+          const routes = list.format(proposal.openLanes.map((lane) => laneNames[lane]));
+          reasons.push('Rotas possíveis · ' + routes + '.');
+        }
+        if (proposal.cost > 0) {
+          const { player, lane, training } = proposal.own;
+          const title = player?.name ? player.name + ' (' + laneNames[lane] + ')' : 'Seu time';
+          const detail = training >= 1 ? ' · maestria ' + Math.floor(training) : '';
+          reasons.push(title + ' também perde essa opção' + detail + '.');
+        }
+        return { ...proposal, worstScore: highestScore.score, reasons };
+      });
   }
 
   window.BAN_SUGGESTIONS = Object.freeze({ rank });

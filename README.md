@@ -9,12 +9,27 @@ O Draftbook ajuda a consultar um campeão depois do pick e a decidir a próxima 
 | Consultar um campeão | Busque o nome e escolha a rota para ver os confrontos favoráveis e difíceis, as sinergias e a força no início, meio e fim da partida. [Guia de campeões](https://mathgus.github.io/draftbook-braslol-2/) |
 | Planejar picks e bans | Preencha as duas escalações para comparar o saldo e ver até três sugestões de pick ou ban. Arraste um pick para outra rota do mesmo time para simular uma troca. No celular, abra o pick e toque em **Mover de rota**. [Simulador](https://mathgus.github.io/draftbook-braslol-2/simulador.html) |
 | Consultar o meta de uma carreira | Importe o save JSON exportado pelo jogo. Escolha a data e a rota, depois clique em **Usar no simulador** para aplicar os tiers ao draft. [Meta da carreira](https://mathgus.github.io/draftbook-braslol-2/meta.html) |
+| Considerar os jogadores | Selecione um elenco de cada lado. As sugestões consideram a maestria do titular da rota. Escolha **Sem elenco** para analisar só os campeões daquele time. |
+| Usar o meta de uma sala multiplayer | Em **Definir manual**, marque até dois campeões S, três A e três F por rota. Os demais ficam em B. Você pode preencher só as rotas que conhece e voltar ao meta da carreira depois. |
+| Simular os dois lados | Em **Draft automático**, escolha quem começa e clique em **Completar draft**. O simulador mantém os picks e bans que você já fez. **Desfazer automático** restaura essas escolhas antes da próxima edição ou do registro do resultado. |
+
+## Como interpretar as sugestões
+
+O saldo usa as rotas que estão no quadro. Um titular mono com seu campeão em uma rota válida soma 2 pontos para a equipe. Quando aparecem dois tiers, o primeiro vale para a rota e o segundo entra no cálculo do draft. O percentual mostra a vantagem estimada do draft. Com os dez picks definidos, abra **Efeitos do draft em combate** para conferir os modificadores de força e dano.
+
+O Draftbook dá prioridade a quem consegue enfrentar vários adversários ao mesmo tempo. Com Gwen no topo, Ekko na selva e Ahri no meio, por exemplo, banir Akali protege os três. O guia também considera a maestria de quem pode jogar com o campeão, as sinergias e o custo de tirar uma opção do próprio time.
+
+Para avaliar campeões flexíveis, o guia testa as distribuições possíveis do adversário, dando mais peso à rota principal, à escalação indicada e ao treino dos jogadores. A ordem dos picks combina 70% da avaliação média ponderada com 30% do pior cenário de saldo. O aviso **Risco de troca de rota** mostra como o rival poderia reduzir sua vantagem. Esses pesos e a variação entre boas opções no draft automático são critérios do Draftbook. Eles não alteram o saldo do jogo.
+
+## Séries e dados da carreira
 
 Para simular uma série Fearless, escolha **MD3** ou **MD5**. Depois dos dez picks, marque quem venceu a partida. Os campeões escolhidos pelos dois times ficam bloqueados até o fim da série e saem das sugestões de pick e ban. Logo abaixo dos banimentos, **Bloqueados pelo Fearless** mostra os retratos e nomes desses campeões por jogo. Os campeões que foram apenas banidos voltam a ficar disponíveis no jogo seguinte. O simulador guarda o placar e os drafts neste navegador. Você pode reabrir a última partida para corrigir o resultado.
 
 A seed do save determina os tiers base por temporada, etapa e rota. A data sugere a etapa pelo calendário do jogo. Se a competição da sua carreira mudou em outro dia, escolha a etapa manualmente. A consulta do dia salvo também mostra os bônus do técnico e as estatísticas já registradas.
 
-O guia lê o JSON no seu navegador. Guarda localmente as informações de meta necessárias à consulta e as escolhas do simulador. Em **Meta da carreira**, use **Limpar** para remover o meta importado. No simulador, **Limpar picks e bans** zera as escalações e os banimentos da partida atual. O arquivo de save original permanece no seu dispositivo.
+O guia lê o JSON no seu navegador e guarda localmente o meta, as equipes, os nomes dos titulares, seus campeões mono, as maestrias e as escolhas do simulador. Se você já tinha importado uma carreira antes da inclusão dos elencos, importe o save novamente para usá-los. As projeções para outras datas mantêm os titulares do save.
+
+Em **Meta da carreira**, use **Limpar** para remover o meta e os elencos importados. No simulador, **Limpar picks e bans** zera as escalações e os banimentos da partida atual. Para apagar os tiers manuais, abra **Editar manual**, clique em **Limpar tudo** e depois em **Aplicar meta**. O arquivo de save original permanece no seu dispositivo.
 
 ## Executar localmente
 

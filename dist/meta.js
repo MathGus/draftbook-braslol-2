@@ -178,6 +178,57 @@
     return { games, stats };
   }
 
+  function rosterName(value) {
+    return typeof value === 'string' ? value.trim().slice(0, 40) : '';
+  }
+
+  function readStarters(players) {
+    // O jogo usa os cinco primeiros quando o elenco não tem titulares marcados.
+    const starters = players.filter((player) => player?.isStarter === true);
+    const lineup = starters.length ? starters : players.slice(0, lanes.length);
+    const result = {};
+    for (const player of lineup) {
+      const lane = player?.lane;
+      if (!lanes.includes(lane) || Object.hasOwn(result, lane)) continue;
+      const name = rosterName(player.name);
+      if (!name) continue;
+      const mastery = {};
+      if (object(player.mastery)) {
+        for (const [id, value] of Object.entries(player.mastery)) {
+          if (byId.has(id) && Number.isFinite(value) && value > 0 && value <= 100) {
+            mastery[id] = Math.round(value * 100) / 100;
+          }
+        }
+      }
+      result[lane] = { name, mono: byId.has(player.mono) ? player.mono : '', mastery };
+    }
+    return result;
+  }
+
+  function readRoster(sections) {
+    const savedTeams = sections.elencos?.teams;
+    if (!Array.isArray(savedTeams)) return null;
+    // O editor guarda cada time como [id, logo, caixa, nome personalizado].
+    const names = new Map();
+    if (Array.isArray(sections.editor?.t)) {
+      for (const row of sections.editor.t) {
+        if (Array.isArray(row)) names.set(row[0], rosterName(row[3]));
+      }
+    }
+    const teams = new Map();
+    for (const team of savedTeams) {
+      const id = rosterName(team?.id);
+      if (!id || teams.has(id) || !Array.isArray(team.players)) continue;
+      const players = readStarters(team.players);
+      if (!Object.keys(players).length) continue;
+      const name = names.get(id) || rosterName(team.name) || id;
+      teams.set(id, { id, name, players });
+    }
+    if (!teams.size) return null;
+    const teamId = rosterName(sections.carreira.teamId);
+    return { teamId: teams.has(teamId) ? teamId : '', teams: [...teams.values()] };
+  }
+
   function parse(text) {
     if (typeof text !== 'string') fail('Selecione um arquivo JSON do BRASLOL 2.');
     const outer = parseJson(text.replace(/^\uFEFF/, ''));
@@ -216,6 +267,7 @@
       patch: patchFor(date),
       lanes: rankingsFor(seed, year, stage.id, picks),
       ...readStats(sections.metastats?.m, year),
+      roster: readRoster(sections),
       source: { seed, date },
     };
   }
@@ -269,6 +321,7 @@
       lanes: rankingsFor(source.seed, year, stage.id),
       games: 0,
       stats: {},
+      roster: meta.roster ?? null,
       projection: true,
     };
   }

@@ -9,6 +9,7 @@ for (const name of [
   'draft-data',
   'fearless',
   'draft-analyzer',
+  'draft-strategy',
   'pick-suggestions',
   'ban-suggestions',
 ]) {

@@ -38,6 +38,7 @@
   let displayed = null;
   let lane = laneFromHash();
   let request = 0;
+  let stored = true;
 
   function laneFromHash() {
     const hash = location.hash.slice(1);
@@ -84,8 +85,12 @@
       meta = next;
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
+        stored = true;
       } catch {
-        /* A consulta continua disponível quando o navegador bloqueia o armazenamento. */
+        stored = false;
+        setError(
+          'O navegador não conseguiu guardar o meta e os elencos. Consulte os dados nesta aba.',
+        );
       }
       render();
       $('meta-status').textContent =
@@ -103,14 +108,18 @@
 
   function clearMeta() {
     request++;
-    meta = null;
+    let message = '';
     try {
       localStorage.removeItem(storageKey);
-    } catch {}
+    } catch {
+      message = 'A consulta foi fechada, mas o navegador não conseguiu limpar os dados salvos.';
+    }
+    meta = null;
+    stored = true;
     replacePeriodQuery();
-    setError();
+    setError(message);
     render();
-    $('meta-status').textContent = 'O meta da carreira foi removido deste navegador.';
+    $('meta-status').textContent = message ? '' : 'O meta e os elencos foram removidos.';
     $('meta-open').focus();
   }
 
@@ -358,6 +367,10 @@
     $('meta-welcome').hidden = Boolean(meta);
     $('meta-summary').hidden = !meta;
     $('meta-guide').hidden = !meta;
+    $('forecast-simulator').hidden = !stored;
+    const rosterNote = $('career-roster');
+    rosterNote.hidden = !meta || !stored;
+    rosterNote.textContent = '';
     let supportsDates = false;
     if (meta?.source) {
       try {
@@ -372,6 +385,18 @@
     if (!meta) {
       $('tier-groups').replaceChildren();
       return;
+    }
+    const teams = meta.roster?.teams;
+    if (Array.isArray(teams) && teams.length) {
+      const count = teams.length === 1 ? '1 equipe' : teams.length + ' equipes';
+      rosterNote.textContent =
+        'Elencos de ' +
+        count +
+        ' disponíveis no simulador. As projeções usam os titulares do save.';
+    } else if (!Object.hasOwn(meta, 'roster')) {
+      rosterNote.textContent = 'Para usar os elencos no simulador, importe o save novamente.';
+    } else {
+      rosterNote.textContent = 'Este save não contém elencos disponíveis para o simulador.';
     }
     $('career-date-label').textContent = supportsDates ? 'Data do save' : 'Temporada do save';
     $('career-date').textContent = supportsDates ? formatDate.format(meta.source.date) : meta.year;
@@ -439,6 +464,7 @@
     if (event.key === storageKey || event.key === null) {
       request++;
       meta = readSaved();
+      stored = true;
       setError();
       render();
     }

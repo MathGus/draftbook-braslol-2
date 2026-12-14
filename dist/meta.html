@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="meta.css?v=2" />
     <link rel="stylesheet" href="publicidade.css" />
     <script defer src="draft-data.js"></script>
-    <script defer src="meta.js?v=2"></script>
-    <script defer src="meta-view.js?v=2"></script>
+    <script defer src="meta.js?v=3"></script>
+    <script defer src="meta-view.js?v=3"></script>
     <script defer src="publicidade.js"></script>
   </head>
   <body>
@@ -52,8 +52,8 @@
         <div class="import-copy">
           <h2 id="import-title">Abra o save da sua carreira</h2>
           <p>
-            Arraste o arquivo JSON exportado pelo BRASLOL 2 ou selecione-o no seu dispositivo. O
-            arquivo é lido aqui, no navegador.
+            Arraste ou selecione o JSON exportado pelo BRASLOL 2. O navegador lê o arquivo e guarda
+            o meta, os nomes dos titulares, seus campeões mono e as maestrias para o simulador.
           </p>
         </div>
         <button type="button" class="primary-action" id="meta-open">Selecionar save</button>
@@ -82,6 +82,7 @@
           <button type="button" id="meta-clear" class="text-action">Limpar</button>
         </div>
       </section>
+      <p id="career-roster" class="tier-note legacy-note" hidden></p>
       <p id="forecast-legacy" class="tier-note legacy-note" hidden>
         Para consultar outras datas, use “Trocar save” e importe o mesmo arquivo novamente.
       </p>

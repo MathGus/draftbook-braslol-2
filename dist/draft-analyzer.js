@@ -26,6 +26,8 @@
   };
   const sideNames = { ally: 'Aliados', enemy: 'Adversários' };
   const tierPoints = { S: 1.2, A: 0.6, B: 0, F: -1.2 };
+  const tierPercents = { S: 4, A: 2, B: 0, F: -4 };
+  const featuredTiers = ['S', 'A', 'F'];
   const scenarioWeights = [
     ['tf', 'Luta em equipe', 14],
     ['ea', 'Early game', 9],
@@ -121,18 +123,49 @@
     return rows;
   }
 
+  // O bônus de mono depende do jogador escalado e da rota, sem somar a maestria.
+  function monoRows(team, side, players) {
+    const rows = [];
+    if (!players) return rows;
+    for (const { champion, lane } of team) {
+      const player = players[lane];
+      if (player?.mono !== champion.id || !champion.lanes.includes(lane)) continue;
+      rows.push({
+        side,
+        id: champion.id,
+        lane,
+        player: String(player.name || laneNames[lane])
+          .trim()
+          .slice(0, 16),
+        points: side === 'ally' ? 2 : -2,
+      });
+    }
+    return rows;
+  }
+
+  // O filtro do draft usa o tier da rota. Na análise e no combate, o último
+  // destaque do campeão na ordem das rotas prevalece (mtsTiers).
+  function globalTiers(meta) {
+    const tiers = new Map();
+    if (!meta?.lanes) return tiers;
+    for (const lane of lanes)
+      for (const tier of featuredTiers) {
+        for (const id of meta.lanes[lane]?.[tier] ?? []) tiers.set(id, tier);
+      }
+    return tiers;
+  }
+
   function metaRows(ally, enemy, meta) {
     if (!meta?.lanes) return [];
-    // mtsTiers combines all lane tables by champion; a later lane wins for flex picks.
-    const globalTiers = new Map();
-    for (const lane of lanes)
-      for (const tier of ['S', 'A', 'F']) {
-        for (const id of meta.lanes[lane]?.[tier] ?? []) globalTiers.set(id, tier);
-      }
+    const tiers = globalTiers(meta);
     const rows = (team, side, sign) =>
       team.map(({ champion, lane }) => {
-        const tier = globalTiers.get(champion.id) || 'B';
-        return { side, id: champion.id, lane, tier, points: sign * tierPoints[tier] || 0 };
+        const id = champion.id;
+        const tier = tiers.get(id) || 'B';
+        const laneTier = champion.lanes.includes(lane)
+          ? featuredTiers.find((key) => meta.lanes[lane]?.[key]?.includes(id)) || 'B'
+          : null;
+        return { side, id, lane, tier, laneTier, points: sign * tierPoints[tier] || 0 };
       });
     return rows(ally, 'ally', 1).concat(rows(enemy, 'enemy', -1));
   }
@@ -224,7 +257,20 @@
     return { structure, values };
   }
 
-  function analyze({ ally: allyPicks = {}, enemy: enemyPicks = {}, meta = null } = {}) {
+  function draftVerdict(percentage) {
+    if (percentage >= 65) return 'Vantagem clara para você';
+    if (percentage >= 56) return 'Vantagem leve para você';
+    if (percentage >= 45) return 'Draft equilibrado';
+    if (percentage >= 36) return 'Leve desvantagem';
+    return 'Desvantagem clara';
+  }
+
+  function analyze({
+    ally: allyPicks = {},
+    enemy: enemyPicks = {},
+    meta = null,
+    players = null,
+  } = {}) {
     const ally = teamFrom(allyPicks),
       enemy = teamFrom(enemyPicks);
     const picked = { ally: ally.length, enemy: enemy.length };
@@ -235,6 +281,9 @@
     const cross = crossCounters(ally, enemy);
     const synergies = duos(ally, 'ally').concat(duos(enemy, 'enemy'));
     const metaPicks = metaRows(ally, enemy, meta);
+    const monos = players
+      ? monoRows(ally, 'ally', players.ally).concat(monoRows(enemy, 'enemy', players.enemy))
+      : [];
     let structure = [],
       scenarios = [];
     if (complete) {
@@ -259,6 +308,12 @@
     };
     for (const row of laneResults) reason('lanes', row.points, row.reason);
     for (const row of cross) reason('cross', row.points, row.reason);
+    for (const row of monos)
+      reason(
+        'mono',
+        row.points,
+        sideNames[row.side] + ' · ' + row.player + ' é mono ' + byId.get(row.id).name + '.',
+      );
     for (const row of synergies)
       reason(
         'synergies',
@@ -286,7 +341,7 @@
         row.label + ' · ' + Math.round(row.ally) + ' × ' + Math.round(row.enemy),
       );
     const breakdown = Object.fromEntries(
-      ['lanes', 'cross', 'synergies', 'meta', 'structure', 'scenarios'].map((type) => [
+      ['lanes', 'cross', 'synergies', 'meta', 'mono', 'structure', 'scenarios'].map((type) => [
         type,
         tenth(
           sum(
@@ -297,9 +352,12 @@
       ]),
     );
     const score = tenth(sum(Object.values(breakdown), (value) => value));
+    const percentage = Math.round(Math.min(92, Math.max(8, 100 / (1 + Math.exp(-score / 9)))));
     reasons.sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
     return {
       score,
+      percentage,
+      verdict: draftVerdict(percentage),
       complete,
       picked,
       metaUsed: Boolean(meta?.lanes),
@@ -307,6 +365,7 @@
       lanes: laneResults,
       cross,
       synergies,
+      monos,
       metaPicks,
       structure,
       scenarios,
@@ -314,5 +373,52 @@
     };
   }
 
-  window.DRAFT_ANALYZER = Object.freeze({ analyze });
+  // O motor junta os dois sentidos do counter antes de aplicar o multiplicador
+  // de dano. Os pontos de mono já estão no percentual do time e não entram aqui.
+  function pairEffects(result) {
+    const pairs = new Map();
+    for (const { ally, enemy, points } of [...result.lanes, ...result.cross]) {
+      if (!points) continue;
+      const key = ally + '|' + enemy;
+      const pair = pairs.get(key) || { ally, enemy, percent: 0 };
+      pair.percent += 4.5 * points;
+      pairs.set(key, pair);
+    }
+    return [...pairs.values()].filter((pair) => pair.percent !== 0);
+  }
+
+  // Equivalente a dfxFromAnalysis e m2FxInit, em variações percentuais.
+  // O efeito do confronto e o de lutas com seis ou mais participantes são
+  // condicionais. Só os três fatores permanentes entram no total do campeão.
+  function effects(result) {
+    if (!result?.complete) return null;
+    const teamBonus = Math.max(-25, Math.min(25, ((result.percentage - 50) * 6) / 10));
+    const team = [teamBonus, -teamBonus || 0];
+    const teamfight = result.scenarios.find((row) => row.id === 'tf');
+    const fightBonus = (teamfight.ally - teamfight.enemy) * 0.16;
+    const fight = [fightBonus, -fightBonus || 0];
+    const tiers = new Map(result.metaPicks.map(({ id, tier }) => [id, tier]));
+    const champions = [];
+    for (const [index, side] of ['ally', 'enemy'].entries()) {
+      for (const row of result.lanes) {
+        const id = row[side];
+        const tier = tiers.get(id) || 'B';
+        const tierPercent = tierPercents[tier];
+        const offPercent = byId.get(id).lanes.includes(row.lane) ? 0 : -6;
+        const factor = (1 + team[index] / 100) * (1 + tierPercent / 100) * (1 + offPercent / 100);
+        champions.push({
+          side,
+          id,
+          lane: row.lane,
+          tier,
+          tierPercent,
+          offPercent,
+          totalPercent: (factor - 1) * 100,
+        });
+      }
+    }
+    return { team, fight, pairs: pairEffects(result), champions };
+  }
+
+  window.DRAFT_ANALYZER = Object.freeze({ analyze, effects, globalTiers });
 })();

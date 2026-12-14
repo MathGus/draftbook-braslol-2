@@ -122,6 +122,7 @@
   color: #c7cfdd;
   font-size: 0.87rem;
   line-height: 1.42;
+  overflow-wrap: anywhere;
 }
 .suggest-reasons li + li {
   margin-top: 0.34rem;
@@ -138,6 +139,10 @@
 .suggest-projection strong {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.suggest-projection + .suggest-projection {
+  margin-top: 0;
 }
 .suggest-projection + .suggest-use {
   margin-top: 0;

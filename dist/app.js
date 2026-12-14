@@ -91,7 +91,11 @@
       if (!meta?.lanes?.[lane] || !Array.isArray(meta.lanes[lane].S)) return;
       const tier = window.CAREER_META.tierFor(meta, lane, champion.id);
       if (!['S', 'A', 'B', 'F'].includes(tier)) return;
-      badge.textContent = 'Tier ' + tier + ' no seu meta';
+      const globalTier = window.DRAFT_ANALYZER.globalTiers(meta).get(champion.id) || 'B';
+      badge.textContent =
+        tier === globalTier
+          ? 'Tier ' + tier + ' no seu meta'
+          : 'Rota ' + tier + ' · Draft ' + globalTier;
       badge.dataset.tier = tier;
       badge.href = address;
       badge.hidden = false;

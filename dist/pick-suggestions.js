@@ -10,7 +10,7 @@
     ADC: 'Atirador',
     Support: 'Suporte',
   };
-  const collator = new Intl.Collator('pt-BR');
+  const strategy = window.DRAFT_STRATEGY;
   const scoreFormat = new Intl.NumberFormat('pt-BR', {
     maximumFractionDigits: 1,
     signDisplay: 'exceptZero',
@@ -21,98 +21,69 @@
   let mode = 'pick';
   let banSlot = 0;
 
-  function phaseAverage(champion) {
-    const { early, mid, late } = champion.profile;
-    return (early + mid + late) / 3;
-  }
-
   function rank(setup, forSide, forLane) {
-    const taken = new Set([
-      ...Object.values(setup.ally),
-      ...Object.values(setup.enemy),
-      ...setup.bans,
-      ...(setup.seriesLocks?.keys() || []),
-    ]);
-    const direction = forSide === 'ally' ? 1 : -1;
-    const pool = champions.filter((champ) => champ.lanes.includes(forLane) && !taken.has(champ.id));
+    if (!setup || !['ally', 'enemy'].includes(forSide) || !lanes.includes(forLane)) return [];
+    const rival = strategy.other(forSide);
+    const formations = strategy.formations(setup, rival);
+    if (!formations.length) return [];
+    const own = setup[forSide] || {};
+    const opponent = setup[rival] || {};
+    const pool = strategy.available(setup).filter((champion) => champion.lanes.includes(forLane));
     return pool
       .map((champion) => {
-        const proposed = { ...setup[forSide], [forLane]: champion.id };
-        const result = window.DRAFT_ANALYZER.analyze({
-          ally: setup.ally,
-          enemy: setup.enemy,
-          [forSide]: proposed,
-          meta: setup.meta || null,
-        });
-        return {
-          champion,
-          result,
-          score: direction * result.score,
-          primary: champion.lanes[0] === forLane,
-          average: phaseAverage(champion),
-        };
+        const project = (picks) => strategy.evaluate(setup, forSide, own, picks, champion, forLane);
+        let current;
+        let worst;
+        let best;
+        let totalWeight = 0;
+        let weighted = 0;
+        for (const { picks, weight, current: unchanged } of formations) {
+          const option = project(picks);
+          if (unchanged) current = option;
+          if (
+            !worst ||
+            option.score < worst.score ||
+            (option.score === worst.score && option.priority < worst.priority)
+          )
+            worst = option;
+          if (
+            !best ||
+            option.score > best.score ||
+            (option.score === best.score && weight > best.weight)
+          )
+            best = { ...option, weight };
+          weighted += weight * option.priority;
+          totalWeight += weight;
+        }
+        // Uma escalação manual fora de posição continua valendo no saldo exibido.
+        current ??= project(opponent);
+        const priority = worst.priority + 0.7 * (weighted / totalWeight - worst.priority);
+        return { ...current, priority, worstScore: worst.score, worst, best };
       })
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          Number(b.primary) - Number(a.primary) ||
-          b.average - a.average ||
-          collator.compare(a.champion.name, b.champion.name),
-      )
-      .slice(0, 3);
-  }
-
-  function explanations(proposal, forSide, forLane) {
-    const { champion, result } = proposal;
-    const id = champion.id,
-      sign = forSide === 'ally' ? 1 : -1,
-      other = forSide === 'ally' ? 'enemy' : 'ally';
-    const good = [],
-      tradeoffs = [];
-    const duel = result.lanes.find((row) => row.lane === forLane && row[other]);
-    if (duel && duel.points !== 0) {
-      const opponent = byId.get(duel[other]).name;
-      if (sign * duel.points > 0) good.push('Confronto favorável contra ' + opponent + '.');
-      else tradeoffs.push('Confronto difícil contra ' + opponent + '.');
-    }
-    for (const pair of result.synergies.filter(
-      (pair) => pair.side === forSide && (pair.a === id || pair.b === id),
-    )) {
-      const ally = byId.get(pair.a === id ? pair.b : pair.a);
-      good.push('Sinergia com ' + ally.name + ' · ' + pair.title + '.');
-    }
-    const cross = result.cross.filter((row) => row[forSide] === id);
-    const crossWin = cross.find((row) => row.points * sign > 0);
-    if (crossWin) good.push('Vantagem sobre ' + byId.get(crossWin[other]).name + ' em outra rota.');
-    const crossLoss = cross.find((row) => row.points * sign < 0);
-    if (crossLoss)
-      tradeoffs.push('Vulnerável a ' + byId.get(crossLoss[other]).name + ' em outra rota.');
-    const meta = result.metaPicks.find((pick) => pick.side === forSide && pick.id === id);
-    if (meta && ['S', 'A', 'F'].includes(meta.tier)) {
-      const label = 'Tier ' + meta.tier + ' no cálculo de meta do draft.';
-      (meta.tier === 'F' ? tradeoffs : good).push(label);
-    }
-    if (result.complete) {
-      const lead = result.scenarios
-        .filter((row) => row.points * sign > 0)
-        .sort((a, b) => sign * (b.points - a.points))[0];
-      if (lead)
-        good.push(
-          'Com este pick, o time fica à frente em ' + lead.label.toLocaleLowerCase('pt-BR') + '.',
-        );
-    }
-    const reasons = good.slice(0, 2);
-    if (!reasons.length) {
-      const phases = [
-        ['início', champion.profile.early],
-        ['meio', champion.profile.mid],
-        ['fim', champion.profile.late],
-      ];
-      const [strongest] = phases.sort((a, b) => b[1] - a[1]);
-      reasons.push('Tem ' + strongest[1] + '/100 de força no ' + strongest[0] + ' de jogo.');
-    }
-    if (tradeoffs.length && reasons.length < 3) reasons.push(tradeoffs[0]);
-    return reasons;
+      .sort(strategy.compare)
+      .slice(0, 3)
+      .map((proposal) => {
+        const { worst, best } = proposal;
+        const reasons = strategy.reasonsFor(proposal, forSide);
+        if (best.score > proposal.score) {
+          const moves = strategy.moves(opponent, best.opponent);
+          const upside =
+            'Se o rival usar ' +
+            moves +
+            ', o saldo sobe para ' +
+            scoreFormat.format(best.score) +
+            '.';
+          if (!proposal.wins.length && best.wins.length) reasons.unshift(upside);
+          else reasons.push(upside);
+        }
+        if (worst.score < proposal.score) {
+          const moves = strategy.moves(opponent, worst.opponent);
+          reasons.push(
+            'Risco com ' + moves + ' · saldo de ' + scoreFormat.format(worst.score) + '.',
+          );
+        }
+        return { ...proposal, reasons };
+      });
   }
 
   function make(tag, cls, text) {
@@ -142,7 +113,7 @@
     mode = 'pick';
     side = forSide;
     lane = forLane;
-    if (state) render(state);
+    return render(state);
   }
 
   function firstFreeBan(forSide, fallback = 0) {
@@ -155,7 +126,7 @@
     mode = 'ban';
     side = forSide;
     banSlot = Number(slot);
-    if (state) render(state);
+    return render(state);
   }
 
   function modeSwitch() {
@@ -196,7 +167,7 @@
     const note = banning
       ? selected
         ? 'Alternativas para substituir o ban de ' + selected.name + '.'
-        : 'Ameaças nas rotas que o outro time ainda pode preencher.'
+        : 'Ameaças que o outro time pode escolher, inclusive com trocas de rota.'
       : selected
         ? 'Alternativas para substituir ' + selected.name + ' na rota.'
         : 'Opções disponíveis para a próxima escolha.';
@@ -255,8 +226,7 @@
         make('span', 'suggest-rank', String(index + 1) + 'º'),
       );
       const list = make('ul', 'suggest-reasons');
-      const reasons = banning ? proposal.reasons : explanations(proposal, side, lane);
-      for (const reason of reasons) list.append(make('li', '', reason));
+      for (const reason of proposal.reasons) list.append(make('li', '', reason));
       const use = make(
         'button',
         'suggest-use',
@@ -288,14 +258,14 @@
         const position = make('p', 'suggest-projection', 'Rota avaliada');
         position.append(make('strong', '', laneNames[proposal.lane]));
         card.append(position);
-      } else if (
-        setup.meta ||
-        [...Object.values(setup.ally), ...Object.values(setup.enemy)].some(Boolean)
-      ) {
-        const projection = make('p', 'suggest-projection', 'Saldo com este pick');
-        projection.append(make('strong', '', scoreFormat.format(proposal.score) + ' pts'));
-        card.append(projection);
       }
+      const projection = make(
+        'p',
+        'suggest-projection',
+        banning ? 'Saldo do rival se escolher' : 'Saldo com este pick',
+      );
+      projection.append(make('strong', '', scoreFormat.format(proposal.score) + ' pts'));
+      card.append(projection);
       card.append(use);
       grid.append(card);
     }
@@ -310,19 +280,17 @@
     }
     const help = make('details', 'suggest-help');
     const method = banning
-      ? 'O guia simula os picks disponíveis nas rotas abertas do outro time e indica ' +
-        'os campeões que dariam a ele o melhor saldo. ' +
-        'Para um campeão flexível, mostra a melhor rota simulada. ' +
-        'Em caso de empate, prioriza quem pode preencher mais rotas abertas e depois ' +
-        'a média de força nas três fases do jogo. ' +
-        'Banir remove uma opção do adversário. O saldo atual só muda com os picks ou com o meta.'
-      : 'O guia testa cada campeão disponível nessa rota e compara o saldo projetado ' +
-        'para o lado escolhido. ' +
-        'Com os dez picks, entram também a estrutura e os cenários da composição. ' +
-        'Em caso de empate, prioriza a rota principal, depois a média de força ' +
-        'no início, meio e fim da partida. O meta só entra quando está ativado.';
+      ? 'O guia simula as escolhas do rival, inclusive trocas de rota. Considera a ameaça ' +
+        'mais forte, as escalações prováveis e o custo de perder uma boa opção para seu time. ' +
+        'Ganham prioridade ameaças a vários aliados ao mesmo tempo e campeões que o rival domina. ' +
+        'O saldo mostrado é o que o rival teria com o pick na rota avaliada.'
+      : 'O saldo mostra a escolha nas posições atuais. Para ordenar as sugestões, o guia ' +
+        'combina o saldo das escalações prováveis do rival com o pior cenário de troca. ' +
+        'Ganham prioridade os counters de vários adversários ao mesmo tempo e a maestria ' +
+        'do titular. O bônus de mono e as sinergias já entram no saldo.';
     help.append(make('summary', '', 'Como as sugestões são ordenadas'), make('p', '', method));
     target.replaceChildren(header, grid, help);
+    return best;
   }
 
   window.PICK_SUGGESTIONS = Object.freeze({ rank, render, focusSlot, focusBan });
