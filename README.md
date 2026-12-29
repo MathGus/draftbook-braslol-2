@@ -31,6 +31,12 @@ O guia lê o JSON no seu navegador e guarda localmente o meta, as equipes, os no
 
 Em **Meta da carreira**, use **Limpar** para remover o meta e os elencos importados. No simulador, **Limpar picks e bans** zera as escalações e os banimentos da partida atual. Para apagar os tiers manuais, abra **Editar manual**, clique em **Limpar tudo** e depois em **Aplicar meta**. O arquivo de save original permanece no seu dispositivo.
 
+## Transferir dados
+
+No navegador em que você usa o Draftbook, abra **Dados** e escolha **Exportar cópia**. No destino, abra **Dados**, escolha **Selecionar cópia**, confira a carreira e o placar e confirme a importação. O JSON guarda os dados da carreira usados pelo guia, elencos, escolhas, banimentos, meta manual, histórico Fearless e o quadro anterior ao draft automático, quando disponível.
+
+Cada endereço tem seu próprio armazenamento. Guarde os arquivos de cada origem separadamente. A importação preserva a origem e bloqueia a substituição de dados diferentes no destino. Para manter dois drafts distintos, use perfis de navegador diferentes. O save original do jogo continua sendo importado em **Meta da carreira**.
+
 ## Executar localmente
 
 Os arquivos do site estão prontos em `dist/`. Para abrir uma cópia local com Python 3, execute o comando abaixo na raiz do repositório.
@@ -40,6 +46,12 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
 Abra [o guia local](http://127.0.0.1:8000/). O fluxo do GitHub Actions publica o conteúdo de `dist/` no GitHub Pages. [Configuração da publicação](.github/workflows/pages.yml)
+
+## Publicações
+
+A fonte comum é [MathGus/draftbook-braslol-2](https://github.com/MathGus/draftbook-braslol-2). O GitHub Pages do projeto e o Cloudflare Pages usam `dist/` do ramo `main`. Na [publicação da organização](https://github.com/draftbook-mathgus/draftbook-mathgus.github.io), o script `publicacao/preparar.mjs` inclui a página de privacidade e a verificação do AdSense em `_site/`.
+
+Mantenha as alterações de `dist/` e `tests/` iguais nos dois repositórios. Antes de publicar, execute `node --test tests/*.test.cjs` em cada um e compare as duas linhas de `git rev-parse HEAD:dist HEAD:tests` após os commits. A preparação da organização fica separada da fonte comum.
 
 ## Formatação do código
 

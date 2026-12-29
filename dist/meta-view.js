@@ -460,14 +460,18 @@
       if (displayed) renderTiers();
     }
   });
+  function refreshSaved() {
+    request++;
+    meta = readSaved();
+    stored = true;
+    setError();
+    render();
+  }
   window.addEventListener('storage', (event) => {
-    if (event.key === storageKey || event.key === null) {
-      request++;
-      meta = readSaved();
-      stored = true;
-      setError();
-      render();
-    }
+    if (event.key === storageKey || event.key === null) refreshSaved();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && stored) refreshSaved();
   });
   makeTabs();
   render();

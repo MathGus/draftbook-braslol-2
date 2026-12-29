@@ -1,0 +1,69 @@
+.transfer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+.transfer-grid section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(1rem, 2.1vw, 2rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.transfer-grid h2 {
+  font: 700 2rem/1.1 var(--display);
+}
+.transfer-grid p,
+.transfer-note {
+  margin: 0.55rem 0 0;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.transfer-grid ul {
+  padding: 0;
+  margin: 0.75rem 0 0;
+  list-style: none;
+  width: 100%;
+}
+.transfer-grid li {
+  border-top: 1px solid var(--line);
+  padding: 0.48rem 0;
+  overflow-wrap: anywhere;
+}
+.transfer-actions {
+  margin-top: auto;
+  padding-top: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+#address,
+#result,
+.transfer-note a {
+  color: var(--aqua);
+}
+#address {
+  font-weight: 600;
+}
+#result:not(:empty) {
+  margin: 1rem 0;
+  font-weight: 650;
+}
+#result.error {
+  color: var(--coral);
+}
+.transfer-note {
+  font-size: 0.92rem;
+}
+@media (max-width: 760px) {
+  .transfer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #transfer-title {
+    font-size: clamp(2.1rem, 9vw, 3.4rem);
+  }
+}

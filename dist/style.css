@@ -956,7 +956,24 @@ dialog p {
     min-height: 2.6rem;
   }
 }
+@media (max-width: 490px) {
+  .top-inner .guide-nav {
+    justify-content: space-between;
+    column-gap: 0.45rem;
+  }
+  .top-inner .guide-nav a {
+    font-size: clamp(0.75rem, 3.5vw, 0.9rem);
+  }
+}
 @media (max-width: 23rem) {
+  .top-inner .guide-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .top-inner .guide-nav a {
+    justify-content: center;
+    font-size: 0.84rem;
+  }
   .guide-header .brand {
     display: grid;
     grid-template-columns: auto 1fr;
