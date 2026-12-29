@@ -51,7 +51,9 @@ Abra [o guia local](http://127.0.0.1:8000/). O fluxo do GitHub Actions publica o
 
 A fonte comum é [MathGus/draftbook-braslol-2](https://github.com/MathGus/draftbook-braslol-2). O GitHub Pages do projeto e o Cloudflare Pages usam `dist/` do ramo `main`. Na [publicação da organização](https://github.com/draftbook-mathgus/draftbook-mathgus.github.io), o script `publicacao/preparar.mjs` inclui a página de privacidade e a verificação do AdSense em `_site/`.
 
-Mantenha as alterações de `dist/` e `tests/` iguais nos dois repositórios. Antes de publicar, execute `node --test tests/*.test.cjs` em cada um e compare as duas linhas de `git rev-parse HEAD:dist HEAD:tests` após os commits. A preparação da organização fica separada da fonte comum.
+Faça as alterações na `main` do repositório pessoal. A cada envio, o [fluxo de sincronização](https://github.com/MathGus/draftbook-braslol-2/actions/workflows/sincronizar.yml) executa `node --test tests/*.test.cjs` e confere a montagem do site da organização. Se tudo passar, atualiza `dist/`, `tests/`, `scripts/`, o README, a licença e os arquivos de formatação na cópia da organização.
+
+Cada repositório mantém seus próprios fluxos do GitHub Actions. A organização também mantém `publicacao/` e `.gitignore`. Quando há mudanças em `dist/`, o GitHub Pages da organização publica o site atualizado. Para repetir a sincronização, abra o fluxo no repositório pessoal e escolha **Run workflow** na `main`.
 
 ## Formatação do código
 

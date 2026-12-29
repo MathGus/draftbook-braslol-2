@@ -1,0 +1,80 @@
+name: Sincronizar Draftbook da organização
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: draftbook-organizacao
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    if: github.repository == 'MathGus/draftbook-braslol-2' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      revisao: ${{ steps.origem.outputs.commit }}
+    steps:
+      - name: Obter a main atual
+        id: origem
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          path: origem
+          persist-credentials: false
+      - name: Obter a preparação do site da organização
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: draftbook-mathgus/draftbook-mathgus.github.io
+          ref: main
+          path: organizacao
+          sparse-checkout: publicacao
+          persist-credentials: false
+      - name: Testar o Draftbook
+        working-directory: origem
+        run: node --test tests/*.test.cjs
+      - name: Conferir a publicação com privacidade e AdSense
+        working-directory: organizacao
+        run: |
+          cp -R ../origem/dist .
+          node publicacao/preparar.mjs
+
+  sincronizar:
+    needs: validar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Abrir o repositório da organização
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: draftbook-mathgus/draftbook-mathgus.github.io
+          ref: main
+          ssh-key: ${{ secrets.DRAFTBOOK_DEPLOY_KEY }}
+      - name: Atualizar somente os arquivos compartilhados
+        shell: bash
+        env:
+          REVISAO: ${{ needs.validar.outputs.revisao }}
+        run: |
+          git fetch --no-tags --depth=1 https://github.com/MathGus/draftbook-braslol-2.git refs/heads/main
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$REVISAO" ]]; then
+            echo "A main avançou durante os testes. A próxima execução usará a nova versão."
+            exit 0
+          fi
+
+          comuns=(dist tests scripts README.md LICENSE.md .prettierrc.json .prettierignore)
+          git ls-tree -r "$REVISAO" -- "${comuns[@]}" | awk '$1 !~ /^100(644|755)$/ { exit 1 }'
+          git restore --source="$REVISAO" --staged -- "${comuns[@]}"
+          if git diff --cached --quiet; then
+            echo "O Draftbook da organização já está atualizado."
+            exit 0
+          fi
+
+          git config user.name "MathGus"
+          git config user.email "179170509+MathGus@users.noreply.github.com"
+          git commit -m "Sincroniza o Draftbook com MathGus/draftbook-braslol-2@${REVISAO:0:12}"
+          git push origin HEAD:refs/heads/main
